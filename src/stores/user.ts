@@ -25,6 +25,7 @@ export const settings = signal<Settings>({
     pmNoticeOpensRD: false,
     loadImages: true,
     rememberOpenState: false,
+    inputLayout: 'auto',
 
     backgroundMode: 'tint',
     glassBlur: true,

@@ -18,10 +18,16 @@ import { DRAFT_SAVE_DELAY, TYPING_STOP_DELAY } from '@/utils/constants';
 import { escapeHTML, getAvatarUrl } from '@/utils/format';
 import { TypingIndicator } from './TypingIndicator';
 import { SmileyPanel } from './SmileyPanel';
-import { TextFormatter } from './TextFormatter';
+import {
+    createFormatTextMenuItem,
+    guardInlineFormatterInteraction,
+    TextFormatter,
+    TextFormatterToggleButton,
+    useComposerLayout,
+} from './TextFormatter';
 import { MentionCompleter } from './MentionCompleter';
 import { MediaPreview } from './MediaPreview';
-import { AttachMenu } from './AttachMenu';
+import { AttachMenu, InlineAttachButtons } from './AttachMenu';
 import { MEDIA_FILE_ACCEPT, useMediaUpload } from '@/hooks/useMediaUpload';
 import { useFloatingAttachMenu } from '@/hooks/useFloatingAttachMenu';
 import { useRichInput } from '@/hooks/useRichInput';
@@ -75,6 +81,7 @@ export function ChatInput() {
         clearVoiceDraft,
     } = useVoiceRecorder();
     const { isSending, send } = useMessageComposerSend();
+    const { isTouchDevice, isTwoRowComposer } = useComposerLayout();
 
     const scheduleDraftSave = (value: string) => {
         if (editingMessage.value) return;
@@ -321,6 +328,47 @@ export function ChatInput() {
         return () => observer.disconnect();
     }, []);
 
+    const mediaAttachItem = {
+        icon: iconPhoto,
+        label: '媒体',
+        disabled: isSending || isUploading || isRecording,
+        onClick: () => {
+            closeAttachMenu();
+            handleAttachMediaClick();
+        },
+    };
+    const fileAttachItem = {
+        icon: iconFile,
+        label: '文件',
+        disabled: isSending || isUploading || isRecording,
+        onClick: () => {
+            closeAttachMenu();
+            handleAttachFileClick();
+        },
+    };
+    const voiceAttachItem = {
+        icon: iconMic,
+        label: isRecording ? '停止录音' : (voiceDraft ? '重录语音' : '语音'),
+        active: isRecording,
+        disabled: !!editingMessage.value || (!isRecording && (isSending || isUploading)),
+        onClick: () => {
+            closeAttachMenu();
+            if (isRecording) stopRecording();
+            else void startRecording();
+        },
+    };
+    const baseAttachMenuItems = [mediaAttachItem, fileAttachItem, voiceAttachItem];
+    const attachMenuItems = isTouchDevice
+        ? [
+            ...baseAttachMenuItems,
+            createFormatTextMenuItem({
+                disabled: isSending || isUploading || isRecording,
+                onSelect: closeAttachMenu,
+            }),
+        ]
+        : baseAttachMenuItems;
+    const inlineAttachItems = [mediaAttachItem, voiceAttachItem, fileAttachItem];
+
     return (
         <div ref={containerRef} class="chat-input-container">
             <SmileyPanel
@@ -328,14 +376,12 @@ export function ChatInput() {
                 textareaRef={textareaProxyRef}
             />
 
-            <TextFormatter editorRef={editorRef} inputControllerRef={inputControllerRef} />
-
             <MentionCompleter editorRef={editorRef} inputControllerRef={inputControllerRef} />
 
             <TypingIndicator />
 
             <div
-                class={`chat-input-area ${isDraggingFiles ? 'drag-over' : ''}`}
+                class={`chat-input-area${isDraggingFiles ? ' drag-over' : ''}${isTwoRowComposer ? ' has-inline-formatter' : ''}`}
                 onDragEnter={handleDragEnter}
                 onDragOver={handleDragOver}
                 onDragLeave={handleDragLeave}
@@ -408,6 +454,8 @@ export function ChatInput() {
                     </div>
                 )}
 
+                <TextFormatter editorRef={editorRef} inputControllerRef={inputControllerRef} />
+
                 <div class="input-wrapper">
                     <button
                         id="dollars-emoji-btn"
@@ -440,37 +488,34 @@ export function ChatInput() {
                     </div>
 
                     <div class="input-actions">
-                        <div class="dollars-attach-menu-wrapper">
-                            <button
-                                ref={attachButtonRef}
-                                id="dollars-attach-btn"
-                                class={`action-btn ${isAttachMenuOpen && !isAttachMenuClosing ? 'active' : ''}`}
-                                title="上传附件"
-                                aria-haspopup="menu"
-                                aria-expanded={isAttachMenuOpen && !isAttachMenuClosing}
-                                onClick={toggleAttachMenu}
-                            />
-                        </div>
-                        {isAttachMenuOpen && attachMenuPosition && (
-                            <AttachMenu
-                                isClosing={isAttachMenuClosing}
-                                menuRef={attachMenuRef}
-                                position={attachMenuPosition}
-                                items={[
-                                    { icon: iconPhoto, label: '媒体', onClick: () => { closeAttachMenu(); handleAttachMediaClick(); } },
-                                    { icon: iconFile, label: '文件', onClick: () => { closeAttachMenu(); handleAttachFileClick(); } },
-                                    {
-                                        icon: iconMic,
-                                        label: isRecording ? '停止录音' : (voiceDraft ? '重录语音' : '语音'),
-                                        disabled: !!editingMessage.value || (!isRecording && (isSending || isUploading)),
-                                        onClick: () => {
-                                            closeAttachMenu();
-                                            if (isRecording) stopRecording();
-                                            else void startRecording();
-                                        },
-                                    },
-                                ]}
-                            />
+                        <TextFormatterToggleButton disabled={isRecording} />
+                        {isTwoRowComposer ? (
+                            <InlineAttachButtons items={inlineAttachItems} />
+                        ) : (
+                            <>
+                                <div class="dollars-attach-menu-wrapper">
+                                    <button
+                                        ref={attachButtonRef}
+                                        id="dollars-attach-btn"
+                                        class={`action-btn ${isAttachMenuOpen && !isAttachMenuClosing ? 'active' : ''}`}
+                                        title="上传附件"
+                                        aria-haspopup="menu"
+                                        aria-expanded={isAttachMenuOpen && !isAttachMenuClosing}
+                                        onPointerDown={() => isTouchDevice && guardInlineFormatterInteraction()}
+                                        onTouchStart={() => isTouchDevice && guardInlineFormatterInteraction()}
+                                        onMouseDown={(e) => e.preventDefault()}
+                                        onClick={toggleAttachMenu}
+                                    />
+                                </div>
+                                {isAttachMenuOpen && attachMenuPosition && (
+                                    <AttachMenu
+                                        isClosing={isAttachMenuClosing}
+                                        menuRef={attachMenuRef}
+                                        position={attachMenuPosition}
+                                        items={attachMenuItems}
+                                    />
+                                )}
+                            </>
                         )}
                         <input
                             ref={fileInputRef}

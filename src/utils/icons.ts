@@ -31,3 +31,4 @@ export const iconPhoto = s20('<path d="M15 8h.01"/><path d="M3 6a3 3 0 0 1 3 -3h
 export const iconFile = s24('<path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2"/>');
 export const iconMic = s24('<path d="M9 5a3 3 0 0 1 6 0v5a3 3 0 0 1 -6 0z"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M8 21h8"/><path d="M12 17v4"/>');
 export const iconPen = s24('<path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>');
+export const iconFormatText = s20('<path d="M3.5 18L8 6l4.5 12"/><path d="M5 14h6"/><path d="M15 11.5c.7 -1 2 -1.5 3.3 -1.2c1.4 .3 2.2 1.3 2.2 2.7v5"/><path d="M20.5 14.2c-1.8 -.3 -4.8 .1 -4.8 2c0 1.2 1 2 2.3 2c1.2 0 2.1 -.7 2.5 -1.6"/>');

@@ -5,8 +5,30 @@ export type AttachMenuItem = {
     icon: string;
     label: string;
     disabled?: boolean;
+    active?: boolean;
+    onPointerDown?: () => void;
+    onTouchStart?: () => void;
     onClick: () => void;
 };
+
+export function InlineAttachButtons({ items }: { items: AttachMenuItem[] }) {
+    return (
+        <>
+            {items.map(item => (
+                <button
+                    key={item.label}
+                    type="button"
+                    class={`action-btn dollars-inline-action-btn${item.active ? ' is-recording' : ''}`}
+                    title={item.label}
+                    aria-pressed={item.active}
+                    disabled={item.disabled}
+                    onClick={item.onClick}
+                    dangerouslySetInnerHTML={{ __html: item.icon }}
+                />
+            ))}
+        </>
+    );
+}
 
 export function AttachMenu({
     isClosing,
@@ -31,7 +53,16 @@ export function AttachMenu({
                 }}
             >
                 {items.map(item => (
-                    <button type="button" role="menuitem" disabled={item.disabled} onClick={item.onClick}>
+                    <button
+                        key={item.label}
+                        type="button"
+                        role="menuitem"
+                        disabled={item.disabled}
+                        onPointerDown={item.onPointerDown}
+                        onTouchStart={item.onTouchStart}
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={item.onClick}
+                    >
                         <span class="context-icon" aria-hidden="true" dangerouslySetInnerHTML={{ __html: item.icon }} />
                         <span>{item.label}</span>
                     </button>

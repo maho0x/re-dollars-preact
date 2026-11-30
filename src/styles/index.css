@@ -2660,10 +2660,12 @@ span.text_mask {
   gap: 4px;
   padding: 0 2px;
 }
-#dollars-text-formatter.link-mode .main-buttons {
+#dollars-text-formatter.link-mode .main-buttons,
+.dollars-text-formatter-inline.link-mode .main-buttons {
   display: none;
 }
-#dollars-text-formatter.link-mode .formatter-link-input-wrapper {
+#dollars-text-formatter.link-mode .formatter-link-input-wrapper,
+.dollars-text-formatter-inline.link-mode .formatter-link-input-wrapper {
   display: flex;
 }
 .formatter-link-input {
@@ -2677,6 +2679,151 @@ span.text_mask {
 }
 .formatter-link-input::placeholder {
   color: var(--dollars-text-placeholder);
+}
+.dollars-text-formatter-inline {
+  display: flex;
+  flex-direction: column;
+  height: 0;
+  opacity: 0;
+  margin: 0 4px;
+  padding-bottom: 0;
+  border-bottom: 1px solid #0000;
+  overflow: hidden;
+  pointer-events: none;
+  transition: height 0.18s ease-out, opacity 0.18s ease-out, margin 0.18s ease-out, padding-bottom 0.18s ease-out, border-color 0.18s ease-out;
+}
+.dollars-text-formatter-inline.visible {
+  height: 42px;
+  opacity: 1;
+  margin: 0 4px 6px;
+  padding-bottom: 4px;
+  border-bottom-color: var(--dollars-border);
+  pointer-events: auto;
+}
+.dollars-format-toggle-btn {
+  width: 34px;
+  color: var(--dollars-icon-color);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.dollars-format-toggle-btn.active {
+  color: var(--primary-color, #f09199);
+  background-color: color-mix(in srgb, var(--primary-color, #f09199), #0000 86%);
+}
+.dollars-format-toggle-btn svg {
+  width: 20px;
+  height: 20px;
+}
+.chat-input-area.has-inline-formatter {
+  border-radius: 20px;
+  padding: 8px 10px 6px;
+}
+.chat-input-area.has-inline-formatter .dollars-text-formatter-inline {
+  margin: 0 2px;
+}
+.chat-input-area.has-inline-formatter .dollars-text-formatter-inline.visible {
+  margin: 0 2px 6px;
+}
+.chat-input-area.has-inline-formatter .input-wrapper {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.chat-input-area.has-inline-formatter .input-actions {
+  display: contents;
+}
+.chat-input-area.has-inline-formatter .dollars-input-wrapper {
+  order: 1;
+  flex: 1 1 calc(100% - 44px);
+  min-width: 0;
+  border-radius: 14px;
+}
+.chat-input-area.has-inline-formatter .chat-textarea {
+  padding: 8px 12px;
+}
+.chat-input-area.has-inline-formatter .send-btn {
+  order: 2;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  align-self: flex-end;
+  margin-bottom: 1px;
+  background-size: 18px;
+}
+.chat-input-area.has-inline-formatter #dollars-emoji-btn {
+  order: 3;
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  -webkit-mask-size: 21px;
+  mask-size: 21px;
+}
+.chat-input-area.has-inline-formatter .dollars-format-toggle-btn {
+  order: 5;
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+}
+.chat-input-area.has-inline-formatter .dollars-inline-action-btn {
+  order: 4;
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  color: var(--dollars-icon-color);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.chat-input-area.has-inline-formatter .dollars-inline-action-btn.is-recording {
+  color: var(--dollars-color-danger);
+  background-color: color-mix(in srgb, var(--dollars-color-danger), #0000 86%);
+}
+.chat-input-area.has-inline-formatter .dollars-inline-action-btn svg {
+  width: 20px;
+  height: 20px;
+}
+.dollars-text-formatter-inline .formatter-row {
+  width: 100%;
+  min-width: 0;
+  justify-content: space-between;
+  gap: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.dollars-text-formatter-inline .formatter-row::-webkit-scrollbar {
+  display: none;
+}
+.dollars-text-formatter-inline .formatter-btn {
+  flex: 1 0 34px;
+  min-width: 34px;
+  height: 36px;
+  border-radius: 10px;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.dollars-text-formatter-inline .formatter-btn:hover {
+  background-color: #0000;
+}
+.dollars-text-formatter-inline .formatter-btn:active {
+  background-color: var(--dollars-bg-hover);
+  transform: scale(0.92);
+}
+.dollars-text-formatter-inline .formatter-btn.active {
+  background-color: color-mix(in srgb, var(--primary-color, #f09199), #0000 86%);
+  color: var(--primary-color, #f09199);
+}
+.dollars-text-formatter-inline .formatter-link-input-wrapper {
+  gap: 4px;
+  padding: 0;
+}
+.dollars-text-formatter-inline .formatter-link-input-wrapper .formatter-btn {
+  flex: 0 0 36px;
+}
+.dollars-text-formatter-inline .formatter-link-input {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+  font-size: 16px;
+  padding: 4px 6px;
 }
 .nav-btn {
   width: 40px;

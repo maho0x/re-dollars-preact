@@ -91,6 +91,7 @@ export interface Settings {
     pmNoticeOpensRD: boolean;
     loadImages: boolean;
     rememberOpenState: boolean;
+    inputLayout: 'auto' | 'single' | 'double';
 
     backgroundMode: 'tint' | 'transparent' | 'lines';
     glassBlur: boolean;

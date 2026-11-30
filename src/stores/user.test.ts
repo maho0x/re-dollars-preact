@@ -41,3 +41,43 @@ describe('initializeBlockedUsers', () => {
         expect(save).toHaveBeenCalledOnce();
     });
 });
+
+describe('cloud settings', () => {
+    afterEach(() => {
+        vi.resetModules();
+        vi.unstubAllGlobals();
+        vi.clearAllMocks();
+    });
+
+    it('defaults inputLayout to auto and loads persisted inputLayout values from cloud settings', async () => {
+        vi.stubGlobal('window', {
+            CHOBITS_UID: '1',
+            CHOBITS_USERNAME: 'tester',
+        });
+        vi.stubGlobal('chiiApp', {
+            cloud_settings: {
+                getAll: () => ({}),
+            },
+        });
+
+        const { loadSettingsFromCloud, settings } = await import('./user');
+        loadSettingsFromCloud();
+        expect(settings.value.inputLayout).toBe('auto');
+
+        vi.stubGlobal('chiiApp', {
+            cloud_settings: {
+                getAll: () => ({ inputLayout: 'single' }),
+            },
+        });
+        loadSettingsFromCloud();
+        expect(settings.value.inputLayout).toBe('single');
+
+        vi.stubGlobal('chiiApp', {
+            cloud_settings: {
+                getAll: () => ({ inputLayout: 'double' }),
+            },
+        });
+        loadSettingsFromCloud();
+        expect(settings.value.inputLayout).toBe('double');
+    });
+});

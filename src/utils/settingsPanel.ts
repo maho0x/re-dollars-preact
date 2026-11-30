@@ -29,6 +29,11 @@ const settingsConfig: SettingsConfigItem[] = [
             CtrlEnter: 'Ctrl+Enter 发送',
             Enter: 'Enter 发送',
         }],
+    ['inputLayout', 'radio', '输入栏布局', {
+            auto: '自动（移动双行）',
+            single: '经典单行',
+            double: '双行工具栏',
+        }],
     ['backgroundMode', 'radio', '主题背景', {
             transparent: '透明',
             lines: '线条',
