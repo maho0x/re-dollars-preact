@@ -47,8 +47,14 @@ import type { BangumiPmMessage } from '@/types/pm';
 import { MediaPreview } from './MediaPreview';
 import { FloatingDateCapsule } from './FloatingDateCapsule';
 import { SmileyPanel } from './SmileyPanel';
-import { TextFormatter } from './TextFormatter';
-import { AttachMenu } from './AttachMenu';
+import {
+    createFormatTextMenuItem,
+    guardInlineFormatterInteraction,
+    TextFormatter,
+    TextFormatterToggleButton,
+    useComposerLayout,
+} from './TextFormatter';
+import { AttachMenu, InlineAttachButtons } from './AttachMenu';
 import { MentionCompleter } from './MentionCompleter';
 
 const MAX_INPUT_HEIGHT = 150;
@@ -324,6 +330,7 @@ function PmConversationView({ id }: { id: string }) {
     });
 
     const canCompose = !!detail?.replyForm || !!detail?.isDraft;
+    const { isTouchDevice, isTwoRowComposer } = useComposerLayout();
     const isLoadingEarlier = pmEarlierMessagesLoading.value.has(id);
     const earlierError = pmEarlierMessagesError.value[id] || '';
     const activeReply = pmReplyingTo.value?.conversationId === id ? pmReplyingTo.value : null;
@@ -420,6 +427,39 @@ function PmConversationView({ id }: { id: string }) {
         void loadEarlier();
     };
 
+    const isFormatDisabled = !canCompose;
+    const baseAttachItems = [
+        {
+            id: 'media',
+            icon: iconPhoto,
+            label: '媒体',
+            disabled: sending || isUploading || !canCompose,
+            onClick: () => {
+                closeAttachMenu();
+                handleAttachMediaClick();
+            },
+        },
+        {
+            id: 'file',
+            icon: iconFile,
+            label: '文件',
+            disabled: sending || isUploading || !canCompose,
+            onClick: () => {
+                closeAttachMenu();
+                handleAttachFileClick();
+            },
+        },
+    ];
+    const attachMenuItems = isTouchDevice
+        ? [
+            ...baseAttachItems,
+            createFormatTextMenuItem({
+                disabled: isFormatDisabled,
+                onSelect: closeAttachMenu,
+            }),
+        ]
+        : baseAttachItems;
+
     let previousTopic = '';
     return (
         <div class="dollars-pm-view">
@@ -466,13 +506,12 @@ function PmConversationView({ id }: { id: string }) {
                 {!isInitialLoading && detail && detail.messages.length === 0 && <div class="pm-empty-state">这个会话还没有短信</div>}
             </div>
             <div class="chat-input-container dollars-pm-input-container" ref={inputContainerRef}>
-                <TextFormatter editorRef={composerRef} inputControllerRef={inputControllerRef} />
                 <MentionCompleter editorRef={composerRef} inputControllerRef={inputControllerRef} />
                 <SmileyPanel
                     onSelect={code => inputControllerRef.current?.insertText(code, { focus: true })}
                     textareaRef={composerProxyRef}
                 />
-                <div class="chat-input-area">
+                <div class={`chat-input-area${isTwoRowComposer ? ' has-inline-formatter' : ''}`}>
                     {activeReply && (
                         <div id="dollars-pm-reply-preview" class="reply-preview visible">
                             <div class="reply-bar"></div>
@@ -497,6 +536,7 @@ function PmConversationView({ id }: { id: string }) {
                     )}
                     {sendError && <div class="dollars-pm-error dollars-pm-input-error">{sendError}</div>}
                     <MediaPreview previewMedia={previewMedia} onRemoveMedia={handleRemoveMedia} />
+                    <TextFormatter editorRef={composerRef} inputControllerRef={inputControllerRef} />
                     <div class="input-wrapper">
                         <button
                             type="button"
@@ -529,29 +569,36 @@ function PmConversationView({ id }: { id: string }) {
                             />
                         </div>
                         <div class="input-actions">
-                            <div class="dollars-attach-menu-wrapper">
-                                <button
-                                    ref={attachButtonRef}
-                                    type="button"
-                                    id="dollars-attach-btn"
-                                    class={`action-btn ${isAttachMenuOpen && !isAttachMenuClosing ? 'active' : ''}`}
-                                    title="上传附件"
-                                    aria-haspopup="menu"
-                                    aria-expanded={isAttachMenuOpen && !isAttachMenuClosing}
-                                    disabled={sending || isUploading || !canCompose}
-                                    onClick={toggleAttachMenu}
-                                />
-                            </div>
-                            {isAttachMenuOpen && attachMenuPosition && (
-                                <AttachMenu
-                                    isClosing={isAttachMenuClosing}
-                                    menuRef={attachMenuRef}
-                                    position={attachMenuPosition}
-                                    items={[
-                                        { icon: iconPhoto, label: '媒体', onClick: () => { closeAttachMenu(); handleAttachMediaClick(); } },
-                                        { icon: iconFile, label: '文件', onClick: () => { closeAttachMenu(); handleAttachFileClick(); } },
-                                    ]}
-                                />
+                            <TextFormatterToggleButton disabled={isFormatDisabled} />
+                            {isTwoRowComposer ? (
+                                <InlineAttachButtons items={baseAttachItems} />
+                            ) : (
+                                <>
+                                    <div class="dollars-attach-menu-wrapper">
+                                        <button
+                                            ref={attachButtonRef}
+                                            type="button"
+                                            id="dollars-attach-btn"
+                                            class={`action-btn ${isAttachMenuOpen && !isAttachMenuClosing ? 'active' : ''}`}
+                                            title="上传附件"
+                                            aria-haspopup="menu"
+                                            aria-expanded={isAttachMenuOpen && !isAttachMenuClosing}
+                                            disabled={sending || isUploading || !canCompose}
+                                            onPointerDown={() => isTouchDevice && guardInlineFormatterInteraction()}
+                                            onTouchStart={() => isTouchDevice && guardInlineFormatterInteraction()}
+                                            onMouseDown={(e) => e.preventDefault()}
+                                            onClick={toggleAttachMenu}
+                                        />
+                                    </div>
+                                    {isAttachMenuOpen && attachMenuPosition && (
+                                        <AttachMenu
+                                            isClosing={isAttachMenuClosing}
+                                            menuRef={attachMenuRef}
+                                            position={attachMenuPosition}
+                                            items={attachMenuItems}
+                                        />
+                                    )}
+                                </>
                             )}
                             <input
                                 ref={fileInputRef}

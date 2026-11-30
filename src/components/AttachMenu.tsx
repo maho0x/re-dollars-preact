@@ -2,11 +2,35 @@ import type { RefObject } from 'preact';
 import { FloatingPortal } from './FloatingPortal';
 
 export type AttachMenuItem = {
+    /** 稳定的 key；label 会随状态变化（如语音/停止录音），不能直接当 key */
+    id: string;
     icon: string;
     label: string;
     disabled?: boolean;
+    active?: boolean;
+    onPointerDown?: () => void;
+    onTouchStart?: () => void;
     onClick: () => void;
 };
+
+export function InlineAttachButtons({ items }: { items: AttachMenuItem[] }) {
+    return (
+        <>
+            {items.map(item => (
+                <button
+                    key={item.id}
+                    type="button"
+                    class={`action-btn dollars-inline-action-btn${item.active ? ' is-recording' : ''}`}
+                    title={item.label}
+                    aria-pressed={item.active}
+                    disabled={item.disabled}
+                    onClick={item.onClick}
+                    dangerouslySetInnerHTML={{ __html: item.icon }}
+                />
+            ))}
+        </>
+    );
+}
 
 export function AttachMenu({
     isClosing,
@@ -31,7 +55,16 @@ export function AttachMenu({
                 }}
             >
                 {items.map(item => (
-                    <button type="button" role="menuitem" disabled={item.disabled} onClick={item.onClick}>
+                    <button
+                        key={item.id}
+                        type="button"
+                        role="menuitem"
+                        disabled={item.disabled}
+                        onPointerDown={item.onPointerDown}
+                        onTouchStart={item.onTouchStart}
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={item.onClick}
+                    >
                         <span class="context-icon" aria-hidden="true" dangerouslySetInnerHTML={{ __html: item.icon }} />
                         <span>{item.label}</span>
                     </button>
