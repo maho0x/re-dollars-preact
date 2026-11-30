@@ -2707,8 +2707,8 @@ span.text_mask {
   -webkit-tap-highlight-color: transparent;
 }
 .dollars-format-toggle-btn.active {
-  color: var(--primary-color, #f09199);
-  background-color: color-mix(in srgb, var(--primary-color, #f09199), #0000 86%);
+  color: var(--primary-color);
+  background-color: color-mix(in srgb, var(--primary-color), #0000 86%);
 }
 .dollars-format-toggle-btn svg {
   width: 20px;
@@ -2740,6 +2740,7 @@ span.text_mask {
 }
 .chat-input-area.has-inline-formatter .chat-textarea {
   padding: 8px 12px;
+  border-radius: 14px;
 }
 .chat-input-area.has-inline-formatter .send-btn {
   order: 2;
@@ -2808,8 +2809,8 @@ span.text_mask {
   transform: scale(0.92);
 }
 .dollars-text-formatter-inline .formatter-btn.active {
-  background-color: color-mix(in srgb, var(--primary-color, #f09199), #0000 86%);
-  color: var(--primary-color, #f09199);
+  background-color: color-mix(in srgb, var(--primary-color), #0000 86%);
+  color: var(--primary-color);
 }
 .dollars-text-formatter-inline .formatter-link-input-wrapper {
   gap: 4px;
