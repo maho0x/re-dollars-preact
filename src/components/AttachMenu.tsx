@@ -2,6 +2,8 @@ import type { RefObject } from 'preact';
 import { FloatingPortal } from './FloatingPortal';
 
 export type AttachMenuItem = {
+    /** 稳定的 key；label 会随状态变化（如语音/停止录音），不能直接当 key */
+    id: string;
     icon: string;
     label: string;
     disabled?: boolean;
@@ -16,7 +18,7 @@ export function InlineAttachButtons({ items }: { items: AttachMenuItem[] }) {
         <>
             {items.map(item => (
                 <button
-                    key={item.label}
+                    key={item.id}
                     type="button"
                     class={`action-btn dollars-inline-action-btn${item.active ? ' is-recording' : ''}`}
                     title={item.label}
@@ -54,7 +56,7 @@ export function AttachMenu({
             >
                 {items.map(item => (
                     <button
-                        key={item.label}
+                        key={item.id}
                         type="button"
                         role="menuitem"
                         disabled={item.disabled}

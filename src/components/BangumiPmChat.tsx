@@ -427,8 +427,10 @@ function PmConversationView({ id }: { id: string }) {
         void loadEarlier();
     };
 
+    const isFormatDisabled = !canCompose;
     const baseAttachItems = [
         {
+            id: 'media',
             icon: iconPhoto,
             label: '媒体',
             disabled: sending || isUploading || !canCompose,
@@ -438,6 +440,7 @@ function PmConversationView({ id }: { id: string }) {
             },
         },
         {
+            id: 'file',
             icon: iconFile,
             label: '文件',
             disabled: sending || isUploading || !canCompose,
@@ -451,7 +454,7 @@ function PmConversationView({ id }: { id: string }) {
         ? [
             ...baseAttachItems,
             createFormatTextMenuItem({
-                disabled: sending || isUploading || !canCompose,
+                disabled: isFormatDisabled,
                 onSelect: closeAttachMenu,
             }),
         ]
@@ -566,7 +569,7 @@ function PmConversationView({ id }: { id: string }) {
                             />
                         </div>
                         <div class="input-actions">
-                            <TextFormatterToggleButton disabled={sending || isUploading || !canCompose} />
+                            <TextFormatterToggleButton disabled={isFormatDisabled} />
                             {isTwoRowComposer ? (
                                 <InlineAttachButtons items={baseAttachItems} />
                             ) : (

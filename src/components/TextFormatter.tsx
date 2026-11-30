@@ -114,6 +114,7 @@ export function createFormatTextMenuItem(options: {
     onSelect?: () => void;
 }): AttachMenuItem {
     return {
+        id: 'format-text',
         icon: iconFormatText,
         label: '文本格式',
         disabled: options.disabled,
@@ -193,6 +194,10 @@ function TextFormatterLayer({ mode, editorRef, inputControllerRef }: TextFormatt
     const containerRef = useRef<HTMLDivElement>(null);
     const linkInputRef = useRef<HTMLInputElement>(null);
     const savedRangeRef = useRef<RichInputSelection | null>(null);
+    // 保存选区时的输入框内容；内容被程序改写（发送、草稿恢复等不触发 input 事件）后旧选区作废
+    const savedValueRef = useRef<string | null>(null);
+    // 桌面浮动模式：鼠标拖选过程中不弹出气泡，松开后再判断
+    const mouseSelectingRef = useRef(false);
     const suppressedSelectionRef = useRef<RichInputSelection | null>(null);
     // 通过 Aa 按钮收起系统 Cut/Copy 菜单后，保留原选区范围直到用户主动移动光标或重新输入
     const preservedManualSelectionRef = useRef(false);
@@ -217,14 +222,39 @@ function TextFormatterLayer({ mode, editorRef, inputControllerRef }: TextFormatt
         }
     }
 
+    function saveRange(selection: RichInputSelection | null, value = inputControllerRef.current?.getValue() ?? '') {
+        savedRangeRef.current = selection;
+        savedValueRef.current = selection ? value : null;
+    }
+
+    function getSavedRange(): RichInputSelection | null {
+        const selection = savedRangeRef.current;
+        if (!selection) return null;
+        const value = inputControllerRef.current?.getValue() ?? '';
+        if (savedValueRef.current !== value || selection.end > value.length) {
+            saveRange(null);
+            preservedManualSelectionRef.current = false;
+            return null;
+        }
+        return selection;
+    }
+
     function hide() {
+        if (
+            !formatterVisible.value &&
+            !formatterManualOpen.value &&
+            !formatterLinkMode.value &&
+            !savedRangeRef.current
+        ) {
+            return;
+        }
         if (hideResetTimerRef.current) {
             clearTimeout(hideResetTimerRef.current);
         }
         formatterVisible.value = false;
         formatterManualOpen.value = false;
         preservedManualSelectionRef.current = false;
-        savedRangeRef.current = null;
+        saveRange(null);
         setActiveTags(new Set());
         hideResetTimerRef.current = setTimeout(() => {
             hideResetTimerRef.current = null;
@@ -252,7 +282,7 @@ function TextFormatterLayer({ mode, editorRef, inputControllerRef }: TextFormatt
 
         const selection = getRichInputSelection(editor);
         if (selection && selection.start !== selection.end) {
-            savedRangeRef.current = selection;
+            saveRange(selection);
             return selection;
         }
         return null;
@@ -260,9 +290,10 @@ function TextFormatterLayer({ mode, editorRef, inputControllerRef }: TextFormatt
 
     function restoreSelection() {
         const controller = inputControllerRef.current;
-        if (controller && savedRangeRef.current) {
+        const saved = getSavedRange();
+        if (controller && saved) {
             controller.focus();
-            controller.setSelection(savedRangeRef.current.start, savedRangeRef.current.end);
+            controller.setSelection(saved.start, saved.end);
         }
     }
 
@@ -289,7 +320,7 @@ function TextFormatterLayer({ mode, editorRef, inputControllerRef }: TextFormatt
             el.style.left = '';
         }
 
-        savedRangeRef.current = selection;
+        saveRange(selection);
         setActiveTags(getWrappingFormatTags(inputControllerRef.current?.getValue() || '', selection));
         formatterVisible.value = true;
     }
@@ -325,6 +356,10 @@ function TextFormatterLayer({ mode, editorRef, inputControllerRef }: TextFormatt
             return;
         }
 
+        if (!isInline && mouseSelectingRef.current) {
+            return;
+        }
+
         const selection = getRichInputSelection(editor);
         if (selection && selection.start !== selection.end) {
             const suppressed = suppressedSelectionRef.current;
@@ -339,7 +374,7 @@ function TextFormatterLayer({ mode, editorRef, inputControllerRef }: TextFormatt
 
         if (formatterManualOpen.value) {
             if (!preservedManualSelectionRef.current && selection) {
-                savedRangeRef.current = selection;
+                saveRange(selection);
                 setActiveTags(new Set());
             }
             formatterVisible.value = true;
@@ -400,7 +435,7 @@ function TextFormatterLayer({ mode, editorRef, inputControllerRef }: TextFormatt
         const domSelection = getRichInputSelection(editor);
         if (domSelection && domSelection.start !== domSelection.end) {
             // 若当前存在系统选区，先保存范围再折叠 DOM 光标以立即关掉系统 Cut/Copy 菜单，防止遮挡格式栏
-            savedRangeRef.current = domSelection;
+            saveRange(domSelection, controller.getValue());
             preservedManualSelectionRef.current = true;
             setActiveTags(getWrappingFormatTags(controller.getValue(), domSelection));
             formatterManualOpen.value = true;
@@ -424,7 +459,7 @@ function TextFormatterLayer({ mode, editorRef, inputControllerRef }: TextFormatt
 
         controller.focus();
         const currentSelection = getRichInputSelection(editor) || controller.getSelection();
-        savedRangeRef.current = currentSelection;
+        saveRange(currentSelection, controller.getValue());
         preservedManualSelectionRef.current = false;
         setActiveTags(new Set());
         formatterManualOpen.value = true;
@@ -438,14 +473,14 @@ function TextFormatterLayer({ mode, editorRef, inputControllerRef }: TextFormatt
             const live = captureLiveSelection();
             const candidate =
                 live ||
-                savedRangeRef.current ||
+                getSavedRange() ||
                 (formatterManualOpen.value ? controller?.getSelection() || null : null);
 
             if (!candidate) return;
             if (!formatterManualOpen.value && candidate.start === candidate.end) {
                 return;
             }
-            savedRangeRef.current = candidate;
+            saveRange(candidate);
 
             // 同步加上 link-mode 类，确保 linkInputRef.focus() 在用户手势调用栈内即可生效（iOS Safari 必需）
             containerRef.current?.classList.add('link-mode');
@@ -465,14 +500,14 @@ function TextFormatterLayer({ mode, editorRef, inputControllerRef }: TextFormatt
 
         const activeSelection =
             captureLiveSelection() ||
-            savedRangeRef.current ||
+            getSavedRange() ||
             (formatterManualOpen.value ? controller.getSelection() : null);
 
         if (activeSelection && activeSelection.start < activeSelection.end) {
             const result = toggleBBCodeTag(controller.getValue(), activeSelection, tag);
             if (!result) return;
 
-            savedRangeRef.current = result.selection;
+            saveRange(result.selection, result.text);
             setActiveTags(getWrappingFormatTags(result.text, result.selection));
 
             if (!isInline) {
@@ -505,7 +540,7 @@ function TextFormatterLayer({ mode, editorRef, inputControllerRef }: TextFormatt
         if (!result) return;
 
         preservedManualSelectionRef.current = false;
-        savedRangeRef.current = result.selection;
+        saveRange(result.selection, result.text);
         setActiveTags(new Set());
         controller.setValue(result.text, {
             focus: true,
@@ -525,7 +560,7 @@ function TextFormatterLayer({ mode, editorRef, inputControllerRef }: TextFormatt
         if (!controller) return;
 
         const activeSelection =
-            savedRangeRef.current ||
+            getSavedRange() ||
             captureLiveSelection() ||
             (formatterManualOpen.value ? controller.getSelection() : null);
         const result = applyBBCodeLink(controller.getValue(), activeSelection, url, {
@@ -580,7 +615,7 @@ function TextFormatterLayer({ mode, editorRef, inputControllerRef }: TextFormatt
             if (formatterManualOpen.value) {
                 const selection = getRichInputSelection(editor);
                 if (selection) {
-                    savedRangeRef.current = selection;
+                    saveRange(selection);
                     setActiveTags(new Set());
                 }
             }
@@ -602,11 +637,15 @@ function TextFormatterLayer({ mode, editorRef, inputControllerRef }: TextFormatt
 
         let removeFloatingListeners: (() => void) | undefined;
         if (!isInline) {
-            const handleMouseDown = () => {
+            const handleMouseDown = (e: MouseEvent) => {
+                if (e.button === 0) mouseSelectingRef.current = true;
                 suppressedSelectionRef.current = null;
                 hide();
             };
-            const handleMouseUp = () => scheduleSelectionCheck();
+            const handleMouseUp = () => {
+                mouseSelectingRef.current = false;
+                scheduleSelectionCheck();
+            };
             const handleKeyUp = () => {
                 suppressedSelectionRef.current = null;
                 scheduleSelectionCheck();
@@ -638,6 +677,7 @@ function TextFormatterLayer({ mode, editorRef, inputControllerRef }: TextFormatt
             document.removeEventListener('selectionchange', handleSelectionChange);
             removeFloatingListeners?.();
             clearPendingTimers();
+            mouseSelectingRef.current = false;
             formatterVisible.value = false;
             formatterLinkMode.value = false;
             formatterManualOpen.value = false;

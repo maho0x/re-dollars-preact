@@ -293,6 +293,69 @@ describe('TextFormatter', () => {
         expect(controller.getSelection()).toEqual({ start: 9, end: 9 });
     });
 
+    it('drops the preserved Aa range after the composer is cleared programmatically (e.g. after send)', async () => {
+        setPlatform({
+            userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15',
+            maxTouchPoints: 5,
+            coarsePointer: true,
+        });
+
+        const { controller } = await setupHarness();
+        const inlineBar = mountNode.querySelector('.dollars-text-formatter-inline') as HTMLDivElement;
+        const toggleBtn = mountNode.querySelector('.dollars-format-toggle-btn') as HTMLButtonElement;
+        const boldBtn = inlineBar.querySelector('button[title="加粗"]') as HTMLButtonElement;
+        const italicBtn = inlineBar.querySelector('button[title="斜体"]') as HTMLButtonElement;
+
+        controller.setValue('hello abc', { focus: true, selection: { start: 6, end: 9 } });
+        document.dispatchEvent(new Event('selectionchange'));
+        await flushFrames();
+        toggleBtn.click();
+        await flushFrames();
+        boldBtn.click();
+        await flushFrames();
+        expect(controller.getValue()).toBe('hello [b]abc[/b]');
+
+        // 发送后清空输入框：setValue 不触发 input 事件，格式栏仍保持打开
+        controller.setValue('', { focus: true });
+        document.dispatchEvent(new Event('selectionchange'));
+        await flushFrames();
+        expect(inlineBar.classList.contains('visible')).toBe(true);
+
+        italicBtn.click();
+        await flushFrames();
+        expect(controller.getValue()).toBe('[i][/i]');
+        expect(controller.getSelection()).toEqual({ start: 3, end: 3 });
+
+        // 程序改写为同长度的其他内容后，旧选区也不能再套到新文本上
+        controller.setValue('zzzzzzzzzzzzzzzz', { focus: true });
+        document.dispatchEvent(new Event('selectionchange'));
+        await flushFrames();
+        boldBtn.click();
+        await flushFrames();
+        expect(controller.getValue()).toBe('zzzzzzzzzzzzzzzz[b][/b]');
+    });
+
+    it('does not pop the desktop floating bubble while a mouse drag selection is in progress', async () => {
+        setPlatform({
+            userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36',
+            maxTouchPoints: 0,
+            coarsePointer: false,
+        });
+
+        const { editor, controller } = await setupHarness();
+        const floatingBar = document.getElementById('dollars-text-formatter') as HTMLDivElement;
+
+        editor.dispatchEvent(new MouseEvent('mousedown', { button: 0, bubbles: true }));
+        controller.setValue('hello world', { focus: true, selection: { start: 0, end: 3 } });
+        document.dispatchEvent(new Event('selectionchange'));
+        await flushFrames();
+        expect(floatingBar.classList.contains('visible')).toBe(false);
+
+        document.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
+        await flushFrames();
+        expect(floatingBar.classList.contains('visible')).toBe(true);
+    });
+
     it('keeps floating portal behavior on desktop devices and hides Aa button', async () => {
         setPlatform({
             userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36',

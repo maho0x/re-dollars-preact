@@ -329,6 +329,7 @@ export function ChatInput() {
     }, []);
 
     const mediaAttachItem = {
+        id: 'media',
         icon: iconPhoto,
         label: '媒体',
         disabled: isSending || isUploading || isRecording,
@@ -338,6 +339,7 @@ export function ChatInput() {
         },
     };
     const fileAttachItem = {
+        id: 'file',
         icon: iconFile,
         label: '文件',
         disabled: isSending || isUploading || isRecording,
@@ -347,6 +349,7 @@ export function ChatInput() {
         },
     };
     const voiceAttachItem = {
+        id: 'voice',
         icon: iconMic,
         label: isRecording ? '停止录音' : (voiceDraft ? '重录语音' : '语音'),
         active: isRecording,
@@ -357,12 +360,14 @@ export function ChatInput() {
             else void startRecording();
         },
     };
+    // 格式化只改输入框文本，与发送/上传无关；录音时输入区不可用
+    const isFormatDisabled = isRecording;
     const baseAttachMenuItems = [mediaAttachItem, fileAttachItem, voiceAttachItem];
     const attachMenuItems = isTouchDevice
         ? [
             ...baseAttachMenuItems,
             createFormatTextMenuItem({
-                disabled: isSending || isUploading || isRecording,
+                disabled: isFormatDisabled,
                 onSelect: closeAttachMenu,
             }),
         ]
@@ -488,7 +493,7 @@ export function ChatInput() {
                     </div>
 
                     <div class="input-actions">
-                        <TextFormatterToggleButton disabled={isRecording} />
+                        <TextFormatterToggleButton disabled={isFormatDisabled} />
                         {isTwoRowComposer ? (
                             <InlineAttachButtons items={inlineAttachItems} />
                         ) : (

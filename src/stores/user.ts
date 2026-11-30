@@ -113,38 +113,69 @@ export function initUserInfo() {
     };
 }
 
-// 从云设置加载
-export function loadSettingsFromCloud() {
-    const cloudSettings = getChiiApp().cloud_settings.getAll();
-    if (!cloudSettings) return;
+const INPUT_LAYOUT_KEY = 'dollars.inputLayout';
+const INPUT_LAYOUTS: readonly Settings['inputLayout'][] = ['auto', 'single', 'double'];
+// 按设备保存、不随云设置同步的项（手机和电脑通常需要不同的输入栏布局）
+const DEVICE_LOCAL_SETTINGS: ReadonlySet<string> = new Set<keyof Settings>(['inputLayout']);
 
+function normalizeInputLayout(value: unknown): Settings['inputLayout'] {
+    return INPUT_LAYOUTS.includes(value as Settings['inputLayout'])
+        ? value as Settings['inputLayout']
+        : 'auto';
+}
+
+function readDeviceLocalSettings(): Partial<Settings> {
+    try {
+        const raw = localStorage.getItem(INPUT_LAYOUT_KEY);
+        return raw === null ? {} : { inputLayout: normalizeInputLayout(raw) };
+    } catch {
+        return {};
+    }
+}
+
+function writeDeviceLocalSettings(current: Settings) {
+    try {
+        localStorage.setItem(INPUT_LAYOUT_KEY, normalizeInputLayout(current.inputLayout));
+    } catch {
+        // ignore
+    }
+}
+
+// 从云设置加载（按设备保存的项从 localStorage 覆盖）
+export function loadSettingsFromCloud() {
+    const cloudSettings = getChiiApp()?.cloud_settings?.getAll?.();
     const defaults = settings.peek();
     const newSettings = { ...defaults };
 
-    for (const key in cloudSettings) {
-        if (key in defaults) {
-            const defaultValue = defaults[key as keyof Settings];
-            if (typeof defaultValue === 'boolean') {
-                (newSettings as any)[key] = cloudSettings[key] === 'true';
-            } else {
-                (newSettings as any)[key] = cloudSettings[key];
+    if (cloudSettings) {
+        for (const key in cloudSettings) {
+            if (key in defaults && !DEVICE_LOCAL_SETTINGS.has(key)) {
+                const defaultValue = defaults[key as keyof Settings];
+                if (typeof defaultValue === 'boolean') {
+                    (newSettings as any)[key] = cloudSettings[key] === 'true';
+                } else {
+                    (newSettings as any)[key] = cloudSettings[key];
+                }
             }
         }
     }
 
+    Object.assign(newSettings, readDeviceLocalSettings());
     settings.value = newSettings;
 }
 
-// 保存设置到云
+// 保存设置到云（按设备保存的项写入 localStorage）
 export function saveSettings() {
     const cloud = getChiiApp().cloud_settings;
     const settingsToSave: Record<string, string> = {};
     const currentSettings = settings.peek();
 
     for (const key in currentSettings) {
+        if (DEVICE_LOCAL_SETTINGS.has(key)) continue;
         settingsToSave[key] = String((currentSettings as any)[key]);
     }
 
+    writeDeviceLocalSettings(currentSettings);
     cloud.update(settingsToSave);
     cloud.save();
 }
